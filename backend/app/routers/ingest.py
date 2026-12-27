@@ -6,14 +6,15 @@ from pydantic import BaseModel
 from app.ingest.job_store import create_job, get_job
 from app.ingest.pipeline import run_ingest
 from app.config import settings
+from concurrent.futures import ThreadPoolExecutor
+
+_ingest_executor = ThreadPoolExecutor(max_workers=1)
 
 router = APIRouter()
-
 
 class PathIngestRequest(BaseModel):
     file_path: str
     source_type: str
-
 
 def _detect_source_type(filename: str) -> str:
     if filename.lower().endswith(".zim"):
@@ -37,10 +38,10 @@ def _start_job(file_path: str, file_name: str, source_type: str) -> dict:
         "error": job.error,
     }
 
-
 @router.post("/ingest/upload")
 async def ingest_upload(file: UploadFile = File(...)):
-    filename = file.filename or "upload"
+    raw_name = file.filename or "upload"
+    filename = Path(raw_name).name or "upload"
     source_type = _detect_source_type(filename)
 
     dest_dir = settings.pdf_dir if source_type == "pdf" else settings.zim_dir
@@ -48,20 +49,29 @@ async def ingest_upload(file: UploadFile = File(...)):
     dest_path = dest_dir / filename
 
     with open(dest_path, "wb") as f:
-        content = await file.read()
-        f.write(content)
+        while chunk := await file.read(1024 * 1024):  # Read in 1MB chunks
+            f.write(chunk)
 
     return _start_job(str(dest_path), filename, source_type)
+
+def _start_job(file_path: str, file_name: str, source_type: str) -> dict:
+    job_id = str(uuid.uuid4())
+    job = create_job(job_id, file_path, file_name, source_type)
+    _ingest_executor.submit(run_ingest, job_id)
+    return _job_to_dict(job)
 
 
 @router.post("/ingest/path")
 def ingest_path(req: PathIngestRequest):
     p = Path(req.file_path)
-    if not p.exists():
+    if not p.is_file():
         raise HTTPException(404, f"File not found: {req.file_path}")
-    source_type = req.source_type if req.source_type in ("pdf", "zim") else _detect_source_type(p.name)
+    source_type = (
+        req.source_type
+        if req.source_type in ("pdf", "zim")
+        else _detect_source_type(p.name)
+    )
     return _start_job(str(p), p.name, source_type)
-
 
 @router.get("/ingest/status/{job_id}")
 def ingest_status(job_id: str):
