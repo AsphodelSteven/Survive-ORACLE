@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { ingestFile, ingestByPath, getIngestStatus } from '../api/ingest';
 import type { IngestJob } from '../types/api';
 

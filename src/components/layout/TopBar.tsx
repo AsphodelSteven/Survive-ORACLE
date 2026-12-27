@@ -1,4 +1,4 @@
-import { Zap, ZapOff, Activity, Cpu, AlertTriangle } from 'lucide-react';
+import { Zap, ZapOff, Activity, AlertTriangle } from 'lucide-react';
 import type { PowerState } from '../../types/api';
 
 interface TopBarProps {

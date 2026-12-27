@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef } from 'react';
 import { streamChat } from '../api/chat';
-import type { ChatMessage, CitationBlock } from '../types/api';
+import type { ChatMessage } from '../types/api';
 
 function makeId() {
   return Math.random().toString(36).slice(2);
