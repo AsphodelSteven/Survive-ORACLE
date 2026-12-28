@@ -1,4 +1,6 @@
 import uuid
+import hashlib
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 import chromadb
@@ -23,8 +25,10 @@ def get_chroma_client() -> chromadb.PersistentClient:
 
 def _collection_name(source_path: str) -> str:
     stem = Path(source_path).stem
-    safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in stem)
-    return safe[:63] or "default"
+    safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in stem).strip("_")
+    digest = hashlib.sha256(source_path.encode("utf-8")).hexdigest()[:8]
+    prefix = (safe or "default")[: 63 - 1 -len(digest)]
+    return f"{prefix}_{digest}"
 
 
 def add_chunks(chunks: list[Chunk], embeddings: list[list[float]]):
@@ -32,9 +36,10 @@ def add_chunks(chunks: list[Chunk], embeddings: list[list[float]]):
         return
     client = get_chroma_client()
     col_name = _collection_name(chunks[0].source_path)
+    now_iso = datetime.now(timezone.est()).isoformat()
     collection = client.get_or_create_collection(
         name=col_name,
-        metadata={"hnsw:space": "cosine"},
+        metadata={"hnsw:space": "cosine", "indexed_at": now_iso},
     )
 
     ids, docs, metas, embeds = [], [], [], []
@@ -95,13 +100,16 @@ def search(query_embedding: list[float], top_k: int = 5) -> SearchResult:
     return SearchResult(chunks=all_chunks[:top_k])
 
 
-def delete_collection(source_path: str):
+def delete_collection_by_name(collection_name: str):
     client = get_chroma_client()
-    col_name = _collection_name(source_path)
     try:
-        client.delete_collection(col_name)
+        client.delete_collection(collection_name)
     except Exception:
         pass
+
+
+def delete_collection(source_path: str):
+    delete_collection_by_name(_collection_name(source_path))
 
 
 def list_collections_info() -> list[dict]:

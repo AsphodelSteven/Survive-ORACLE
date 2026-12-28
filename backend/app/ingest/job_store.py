@@ -2,6 +2,7 @@ import threading
 from typing import Optional
 from dataclasses import dataclass, field
 
+# TODO (Jan term): persist job state to SQLite/JSON so restarts don't wipe in-flight or completed ingest history.
 
 @dataclass
 class IngestJob:
