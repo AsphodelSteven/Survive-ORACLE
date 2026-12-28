@@ -21,12 +21,8 @@ def _detect_source_type(filename: str) -> str:
         return "zim"
     return "pdf"
 
-
-def _start_job(file_path: str, file_name: str, source_type: str) -> dict:
-    job_id = str(uuid.uuid4())
-    job = create_job(job_id, file_path, file_name, source_type)
-    t = threading.Thread(target=run_ingest, args=(job_id,), daemon=True)
-    t.start()
+# helper function to convert IngestJob to dict
+def _job_to_dict(job) -> dict:
     return {
         "job_id": job.job_id,
         "file_path": job.file_path,
@@ -37,6 +33,14 @@ def _start_job(file_path: str, file_name: str, source_type: str) -> dict:
         "message": job.message,
         "error": job.error,
     }
+
+def _start_job(file_path: str, file_name: str, source_type: str) -> dict:
+    job_id = str(uuid.uuid4())
+    job = create_job(job_id, file_path, file_name, source_type)
+    _ingest_executor.submit(run_ingest, job_id)
+    return _job_to_dict(job)
+
+
 
 @router.post("/ingest/upload")
 async def ingest_upload(file: UploadFile = File(...)):
@@ -54,11 +58,7 @@ async def ingest_upload(file: UploadFile = File(...)):
 
     return _start_job(str(dest_path), filename, source_type)
 
-def _start_job(file_path: str, file_name: str, source_type: str) -> dict:
-    job_id = str(uuid.uuid4())
-    job = create_job(job_id, file_path, file_name, source_type)
-    _ingest_executor.submit(run_ingest, job_id)
-    return _job_to_dict(job)
+
 
 
 @router.post("/ingest/path")
@@ -78,13 +78,4 @@ def ingest_status(job_id: str):
     job = get_job(job_id)
     if not job:
         raise HTTPException(404, "Job not found")
-    return {
-        "job_id": job.job_id,
-        "file_path": job.file_path,
-        "file_name": job.file_name,
-        "source_type": job.source_type,
-        "status": job.status,
-        "progress_pct": job.progress_pct,
-        "message": job.message,
-        "error": job.error,
-    }
+    return _job_to_dict(job)

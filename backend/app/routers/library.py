@@ -14,7 +14,8 @@ def list_sources():
 
 @router.delete("/sources/{source_id}")
 def delete_source(source_id: str):
-    sources = list_collections_info()
+    try: 
+        sources = list_collections_info()
     except Exception as e:
         raise HTTPException(status_code=503, detail=str(e))
 
