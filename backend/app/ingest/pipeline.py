@@ -1,4 +1,3 @@
-from pathlib import Path
 from app.ingest import job_store
 from app.ingest.chunker import split_chunk
 from app.vector_store import store as vector_store
@@ -29,21 +28,28 @@ def run_ingest(job_id: str):
         total = processor.entry_count()
         processed = 0
         batch_chunks = []
-        batch_embeddings = []
+        batch_texts = []
         batch_size = 500
+
+        def _flush_batch() -> None:
+            if not batch_chunks:
+                return
+            embeddings = embedder.embed_batch(batch_texts)  # or your embedder's batch method
+            vector_store.add_chunks(batch_chunks, embeddings)
+            batch_chunks.clear()
+            batch_texts.clear()
 
         for raw_chunk in processor.iter_chunks():
             sub_chunks = split_chunk(raw_chunk, settings.chunk_size, settings.chunk_overlap)
             for sc in sub_chunks:
-                emb = embedder.embed_one(sc.text)
+                # collect batch chunks and text per chunk for embedding
                 batch_chunks.append(sc)
-                batch_embeddings.append(emb)
+                batch_texts.append(sc.text)
+
 
             processed += 1
             if len(batch_chunks) >= batch_size:
-                vector_store.add_chunks(batch_chunks, batch_embeddings)
-                batch_chunks = []
-                batch_embeddings = []
+                _flush_batch()
 
             pct = (processed / total * 100) if total > 0 else 0
             job_store.update_job(
@@ -52,8 +58,7 @@ def run_ingest(job_id: str):
                 message=f"Processing entry {processed}/{total}",
             )
 
-        if batch_chunks:
-            vector_store.add_chunks(batch_chunks, batch_embeddings)
+        _flush_batch()
 
         job_store.update_job(
             job_id,

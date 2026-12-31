@@ -19,7 +19,7 @@ export function TopBar({ powerState, onTogglePower, powerLoading, activeView, on
         <div className="flex items-center gap-2">
           <div className="w-2 h-2 rounded-full bg-amber-400 animate-pulse-amber" />
           <span className="font-mono text-sm font-semibold tracking-widest text-amber-400 text-amber-glow">
-            NEXUS RAG
+            ORACLE RAG
           </span>
         </div>
         <span className="text-zinc-700 text-xs">|</span>

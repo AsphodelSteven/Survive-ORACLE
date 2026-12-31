@@ -1,12 +1,11 @@
 from app.vector_store.schemas import StoredChunk
 
-SYSTEM_PROMPT = """You are NEXUS, an expert knowledge retrieval system for an offline server.
+SYSTEM_PROMPT = """You are ORACLE, an expert knowledge retrieval system for an offline server.
 Answer questions accurately and concisely using ONLY the provided context.
 If the context does not contain the answer, state clearly that the information is not in the indexed documents.
 Do not fabricate information. Be direct and technical."""
 
-
-def build_prompt(query: str, chunks: list[StoredChunk]) -> tuple[str, str]:
+def build_prompt(query: str, chunks: list[StoredChunk], skill_level: str = "intermediate") -> tuple[str, str]:
     if not chunks:
         context = "No relevant documents found in the index."
     else:

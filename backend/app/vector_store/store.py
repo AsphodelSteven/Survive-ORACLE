@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Optional
 import chromadb
 from chromadb.config import Settings as ChromaSettings
+from datetime import datetime, timezone
 
 from app.vector_store.schemas import Chunk, StoredChunk, SearchResult
 
@@ -36,7 +37,7 @@ def add_chunks(chunks: list[Chunk], embeddings: list[list[float]]):
         return
     client = get_chroma_client()
     col_name = _collection_name(chunks[0].source_path)
-    now_iso = datetime.now(timezone.est()).isoformat()
+    now_iso = datetime.now(timezone.utc()).isoformat()
     collection = client.get_or_create_collection(
         name=col_name,
         metadata={"hnsw:space": "cosine", "indexed_at": now_iso},

@@ -36,7 +36,7 @@ export function ChatView({ messages, isStreaming, onSend, onAbort, onClear }: Ch
         {messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full gap-4">
             <div className="border border-zinc-800 p-6 max-w-md text-center">
-              <div className="font-mono text-xs text-amber-600 tracking-widest mb-3">NEXUS RAG SYSTEM READY</div>
+              <div className="font-mono text-xs text-amber-600 tracking-widest mb-3">ORACLE RAG SYSTEM READY</div>
               <div className="font-mono text-xs text-zinc-600 leading-relaxed">
                 Submit a query to retrieve context from indexed documents and generate a cited response via Llama-3.
               </div>

@@ -35,7 +35,7 @@ export function MessageBubble({ message, isStreaming }: MessageBubbleProps) {
         <div className="flex items-center gap-2 mb-1">
           <div className="flex items-center gap-1.5">
             <div className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-            <span className="font-mono text-xs text-amber-600 tracking-wider">NEXUS</span>
+            <span className="font-mono text-xs text-amber-600 tracking-wider">ORACLE</span>
           </div>
           <span className="font-mono text-xs text-zinc-600">{formatTime(message.timestamp)}</span>
         </div>

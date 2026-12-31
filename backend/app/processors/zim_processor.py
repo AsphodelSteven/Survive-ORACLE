@@ -30,7 +30,7 @@ def _get_archive(file_path: str) -> libzim.Archive:
     return archive
 
 
-def _is_html_mime(item: libzim.Item) -> bool:
+def _is_html_mime(item: object) -> bool:
     raw = getattr(item, "content_type", b"")
     mime = raw.decode("utf-8", errors="ignore") if isinstance(raw, bytes) else str(raw)
     return mime.lower().startswith("text/html")
