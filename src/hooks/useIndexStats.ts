@@ -19,8 +19,8 @@ export function useIndexStats(refreshTrigger = 0) {
       try {
         const data = await getIndexStats();
         if (active) setStats(data);
-      } catch {
-        // backend not reachable
+      } catch (error) {
+        console.error('Error fetching index stats:', error);
       } finally {
         if (active) setLoading(false);
       }

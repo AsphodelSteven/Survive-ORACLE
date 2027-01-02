@@ -6,6 +6,8 @@ const DEFAULT_STATE: PowerState = {
   mode: 'GPU',
   status: 'AC_POWER',
   vram_used_mb: 0,
+  // TODO: dynamically fetch total VRAM from backend if possible
+  // TODO: retry counter for fetching power state if backend is not yet reachable
   vram_total_mb: 8192,
 };
 
@@ -32,17 +34,26 @@ export function usePowerMode() {
   }, []);
 
   const toggle = useCallback(async () => {
-    const next: PowerMode = state.mode === 'GPU' ? 'CPU' : 'GPU';
+    let previousMode: PowerMode = 'GPU';
+    let nextMode: PowerMode = 'CPU';
+
     setLoading(true);
+    setState((current) => 
+      { previousMode = current.mode;
+        nextMode = current.mode === 'GPU' ? 'CPU' : 'GPU';
+        return { ...current, mode: nextMode };
+      });
+
     try {
-      const updated = await setPowerMode(next);
+      const updated = await setPowerMode(nextMode);
       setState(updated);
-    } catch {
-      // swallow
+    } catch (error) {
+      setState((current) => ({ ...current, mode: previousMode }));
+      console.error('Error toggling power mode:', error);
     } finally {
       setLoading(false);
     }
-  }, [state.mode]);
+  }, []);
 
   return { powerState: state, toggle, loading };
 }
